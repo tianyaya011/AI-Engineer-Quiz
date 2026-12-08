@@ -369,3 +369,172 @@ def test_version_endpoint_reports_name_and_version():
     payload = version()
     assert payload["name"] == "keepstack"
     assert payload["version"]
+
+
+@pytest.fixture(scope="module")
+def combined_search_assets():
+    from keepstack.db import transaction
+
+    conn = get_conn()
+    with transaction() as db:
+        collection = db.execute(
+            "INSERT INTO collections (uuid, name, created_at) VALUES (?, ?, ?)",
+            ("search-fixture", "Search fixture", "2026-01-01"),
+        ).lastrowid
+
+    expected = []
+    cases = [
+        ("Harbor", ["approved", "campaign"], True, "active", "2026-01-01"),
+        ("Harbor", ["approved", "campaign"], True, "active", "2026-01-01"),
+        ("Harbor", ["approved", "campaign"], True, "active", "2026-02-01"),
+        ("Harbor", ["approved", "campaign", "internal"], True, "active", "2026-02-01"),
+        ("Harbor", ["approved", "campaign", "private"], True, "active", "2026-02-01"),
+        ("Harbor", ["approved", "campaign-extra"], True, "active", "2026-02-01"),
+        ("Harbor", ["approved", "campaign"], False, "active", "2026-02-01"),
+        ("Harbor", ["approved", "campaign"], True, "deleted", "2026-02-01"),
+        ("Skyline", ["approved", "campaign"], True, "active", "2026-02-01"),
+    ]
+    for index, (title, tags, in_collection, status, created_at) in enumerate(cases):
+        asset = ingest.ingest_stream(
+            io.BytesIO(_img_bytes(color=(index * 26, 13, 159), size=(100 + index, 100))),
+            f"search_fixture_{index}.png", title=title,
+        )
+        asset_id = conn.execute("SELECT id FROM assets WHERE uuid = ?", (asset["uuid"],)).fetchone()["id"]
+        with transaction() as db:
+            db.execute("UPDATE assets SET status = ?, created_at = ? WHERE id = ?",
+                       (status, created_at, asset_id))
+            if in_collection:
+                db.execute("INSERT INTO collection_assets (collection_id, asset_id) VALUES (?, ?)",
+                           (collection, asset_id))
+            ingest._set_tags(db, asset_id, [(tag, 1.0) for tag in tags], "manual")
+        ingest.reindex_fts(asset_id)
+        if index < 3:
+            expected.append(asset["uuid"])
+
+    return collection, expected
+
+
+def test_combined_search_and_stable_pagination(combined_search_assets):
+    collection, expected = combined_search_assets
+    filters = dict(q='"Harbor!"', collection_id=collection, media_type="image",
+                   include_tags=("APPROVED", "campaign", "approved"),
+                   exclude_tags=("internal", "private"), limit=2)
+    first = search.search(**(filters | {"limit": 1}), sort="oldest")
+    second = search.search(**filters, sort="oldest", offset=1)
+    assert first["total"] == second["total"] == 3
+    assert [item["uuid"] for item in first["items"] + second["items"]] == expected
+    newest = search.search(**filters, sort="newest")
+    assert [item["uuid"] for item in newest["items"]] == [expected[2], expected[0]]
+    assert search.search(**(filters | {"exclude_tags": ("campaign",)}))["total"] == 0
+    assert search.search(q="!!!")["total"] == 0
+
+
+@pytest.mark.parametrize("name, value", [("limit", "0"), ("limit", "201"), ("offset", "-1")])
+def test_assets_rejects_invalid_pagination(name, value):
+    from keepstack.app import app, list_assets
+
+    route = next(route for route in app.routes if getattr(route, "endpoint", None) == list_assets)
+    field = next(param for param in route.dependant.query_params if param.name == name)
+    _, errors = field.validate(value, {}, loc=("query", name))
+    assert errors
+
+
+
+def test_csv_export_matches_all_pages_and_preserves_fields(combined_search_assets):
+    import csv
+
+    from keepstack.app import asset_filters, export_assets
+    from keepstack.db import transaction
+
+    collection, expected = combined_search_assets
+    description = '\u4e2d\u6587, "quoted"\nsecond line'
+    with transaction() as conn:
+        conn.execute("UPDATE assets SET description = ? WHERE uuid = ?", (description, expected[0]))
+
+    filters = asset_filters(q="Harbor", collection_id=collection, media_type="image", sort="oldest",
+                            include_tag=["approved", "campaign"], exclude_tag=["internal", "private"])
+    pages = [search.search(**filters, limit=2, offset=offset)["items"] for offset in (0, 2)]
+    response = export_assets(filters=filters, user={"role": "viewer"})
+    assert response.headers["content-type"].startswith("text/csv")
+    assert "attachment" in response.headers["content-disposition"]
+    csv_text = response.body.decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(csv_text, newline=""))
+    assert reader.fieldnames == ["uuid", "title", "description", "filename", "media_type", "tags", "created_at"]
+    rows = list(reader)
+    assert [row["uuid"] for row in rows] == [item["uuid"] for page in pages for item in page] == expected
+    assert rows[0]["description"] == description
+    tags = json.loads(rows[0]["tags"])
+    assert {"approved", "campaign"} <= set(tags)
+    assert tags == sorted(set(tags))
+
+    empty = export_assets(filters=filters | {"media_type": "video"}, user={"role": "viewer"})
+    assert empty.body.decode("utf-8-sig").splitlines() == [",".join(reader.fieldnames)]
+
+
+def test_csv_export_route_has_authentication_and_precedes_asset_detail():
+    from keepstack.app import app, export_assets, require_user
+
+    routes = [route for route in app.routes if "GET" in getattr(route, "methods", ())]
+    route = next(route for route in routes if route.endpoint == export_assets)
+    assert route.path == "/api/assets/export"
+    assert any(dep.call == require_user for dep in route.dependant.dependencies)
+    assert routes.index(route) < next(i for i, row in enumerate(routes) if row.path == "/api/assets/{uuid}")
+
+
+
+def test_title_and_description_substring_search_and_export():
+    import csv
+
+    from fastapi import Request
+    from keepstack.app import export_assets, update_asset
+
+    title = "\u9a8c\u6536\u6807\u98988123"
+    description = "\u5185\u90e8\u63cf\u8ff04567"
+    asset = ingest.ingest_stream(
+        io.BytesIO(_img_bytes(color=(24, 126, 194), size=(141, 87))),
+        "substring_fixture.png", title="Original title",
+    )
+    update_asset(asset["uuid"], Request({"type": "http"}), {"title": title, "description": description},
+                 user={"role": "admin"})
+    for keyword in (*title[:4], title[1:3], "8123", title,
+                    *description[:4], description[1:3], "4567", description):
+        result = search.search(q=keyword)
+        assert asset["uuid"] in {item["uuid"] for item in result["items"]}
+
+    keyword = description[1:3]
+    result = search.search(q=keyword)
+    export = export_assets(filters={"q": keyword}, user={"role": "viewer"})
+    rows = list(csv.DictReader(io.StringIO(export.body.decode("utf-8-sig"))))
+    assert [row["uuid"] for row in rows] == [item["uuid"] for item in result["items"]]
+
+
+
+def test_tag_edits_refresh_search_and_csv():
+    import csv
+
+    from fastapi import Request
+    from keepstack.app import add_tag, export_assets, remove_tag
+
+    asset = ingest.ingest_stream(
+        io.BytesIO(_img_bytes(color=(199, 33, 101), size=(149, 93))),
+        "tag_edit_fixture.png", title="Tag edit fixture",
+    )
+    uuid = asset["uuid"]
+    name = "reviewtag8123"
+    user = {"role": "contributor"}
+    filters = {"include_tags": (name,)}
+    assert search.search(**filters)["total"] == 0
+
+    add_tag(uuid, Request({"type": "http"}), {"name": name.upper()}, user=user)
+    assert [item["uuid"] for item in search.search(**filters)["items"]] == [uuid]
+    assert [item["uuid"] for item in search.search(q=name)["items"]] == [uuid]
+    export = export_assets(filters=filters, user=user)
+    rows = list(csv.DictReader(io.StringIO(export.body.decode("utf-8-sig"))))
+    assert [row["uuid"] for row in rows] == [uuid]
+    assert name in json.loads(rows[0]["tags"])
+
+    remove_tag(uuid, name, user=user)
+    assert search.search(**filters)["total"] == 0
+    assert search.search(q=name)["total"] == 0
+    export = export_assets(filters=filters, user=user)
+    assert list(csv.DictReader(io.StringIO(export.body.decode("utf-8-sig")))) == []

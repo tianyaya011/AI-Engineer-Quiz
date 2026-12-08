@@ -6,6 +6,7 @@ single-page web client is served from the ``web/`` directory at the root.
 """
 from __future__ import annotations
 
+import csv
 import io
 import ipaddress
 import json
@@ -173,21 +174,44 @@ async def upload_assets(
     return {"created": results}
 
 
-@app.get("/api/assets")
-def list_assets(
+def asset_filters(
     q: str = "",
     media_type: Optional[str] = None,
     tag: Optional[str] = None,
     collection_id: Optional[int] = None,
-    status: str = "active",
     sort: str = "newest",
+    include_tag: list[str] = Query(default=[]),
+    exclude_tag: list[str] = Query(default=[]),
+):
+    return dict(q=q, media_type=media_type, tag=tag, collection_id=collection_id,
+                sort=sort, include_tags=tuple(include_tag), exclude_tags=tuple(exclude_tag))
+
+
+@app.get("/api/assets")
+def list_assets(
     mode: str = "keyword",
-    limit: int = Query(60, le=200),
-    offset: int = 0,
+    limit: int = Query(60, ge=1, le=200),
+    offset: int = Query(0, ge=0, le=2**63 - 1),
+    filters: dict = Depends(asset_filters),
     user: dict = Depends(require_user),
 ):
-    return search.search(q=q, media_type=media_type, tag=tag, collection_id=collection_id,
-                         status=status, sort=sort, mode=mode, limit=limit, offset=offset)
+    return search.search(mode=mode, limit=limit, offset=offset, **filters)
+
+
+@app.get("/api/assets/export")
+def export_assets(
+    filters: dict = Depends(asset_filters),
+    user: dict = Depends(require_user),
+):
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(("uuid", "title", "description", "filename", "media_type", "tags", "created_at"))
+    writer.writerows(search.export_rows(**filters))
+    return Response(
+        output.getvalue().encode("utf-8-sig"),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="keepstack-assets.csv"'},
+    )
 
 
 def _get_asset_or_404(uuid: str) -> dict:

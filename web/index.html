@@ -30,11 +30,7 @@
         <strong>Keepstack</strong>
       </div>
       <div class="search-box">
-        <input id="search" placeholder="Search assets, tags, metadata...">
-        <select id="search-mode" title="Search mode">
-          <option value="keyword">Keyword</option>
-          <option value="semantic">Semantic</option>
-        </select>
+        <input id="search" aria-label="Search assets" placeholder="Search assets, tags, metadata...">
       </div>
       <div class="topbar-right">
         <button id="btn-upload" class="btn btn-primary">Upload</button>
@@ -55,7 +51,8 @@
           <button class="nav-item admin-only" data-view="audit">Audit log</button>
         </nav>
 
-        <div id="facets" class="facets">
+        <div id="facets" class="facets" aria-label="Library-wide filter options">
+          <small class="muted">Counts across the library</small>
           <div class="facet-group">
             <h4>Media type</h4>
             <ul id="facet-media"></ul>
@@ -72,17 +69,33 @@
           <div class="view-head">
             <h2 id="result-title">Library</h2>
             <div class="view-controls">
-              <span id="active-filter" class="chip hidden"></span>
-              <select id="sort">
-                <option value="newest">Newest</option>
-                <option value="oldest">Oldest</option>
-                <option value="name">Name</option>
-                <option value="largest">Largest</option>
-              </select>
+              <label>Created <select id="sort">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select></label>
+              <button id="export-csv" class="btn">Export CSV</button>
             </div>
           </div>
+          <section class="library-filters" aria-label="Search filters">
+            <div class="filter-fields">
+              <label>Collection <select id="filter-collection"><option value="">All collections</option></select></label>
+              <label>Include all tags <textarea id="include-tags" rows="2" placeholder="One tag per line"></textarea></label>
+              <label>Exclude any tag <textarea id="exclude-tags" rows="2" placeholder="One tag per line"></textarea></label>
+            </div>
+            <div class="filter-summary">
+              <span id="active-filter"></span>
+              <button id="clear-filters" class="btn btn-ghost">Clear filters</button>
+            </div>
+            <p id="collection-error" class="error hidden" role="status">Could not load collections. <button id="retry-collections" class="btn">Retry</button></p>
+          </section>
+          <p id="library-status" class="muted" role="status"></p>
+          <button id="retry-library" class="btn hidden">Retry</button>
           <div id="grid" class="grid"></div>
-          <div id="empty" class="empty hidden">No assets yet. Click Upload to get started.</div>
+          <nav id="pagination" class="pagination hidden" aria-label="Search results pages">
+            <button id="previous-page" class="btn">Previous</button>
+            <span id="page-number"></span>
+            <button id="next-page" class="btn">Next</button>
+          </nav>
         </div>
 
         <div id="view-collections" class="view hidden">

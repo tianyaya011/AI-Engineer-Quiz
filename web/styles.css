@@ -226,3 +226,21 @@ button, input, select { font-family: inherit; font-size: inherit; }
   .layout { grid-template-columns: 1fr; }
   .sidebar { display: none; }
 }
+
+.library-filters { margin-bottom: var(--s3); }
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--s2);
+}
+.filter-fields label { display: grid; align-content: start; gap: 4px; font-size: 13px; }
+.filter-fields select, .filter-fields textarea {
+  width: 100%; padding: 8px; border: 1px solid var(--base-3); border-radius: var(--radius);
+  background: var(--base-1); color: inherit; font: inherit;
+}
+.filter-fields textarea { resize: vertical; }
+.filter-summary, .pagination { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.filter-summary { margin-top: var(--s2); }
+#active-filter { overflow-wrap: anywhere; }
+.pagination { justify-content: center; margin-top: var(--s3); }
+.btn:disabled { opacity: .5; cursor: default; }

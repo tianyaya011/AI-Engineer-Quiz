@@ -160,3 +160,42 @@ uv run --no-sync python -m pytest -q
 ### 浏览器实测
 
 使用 Microsoft Edge 在独立的 24 条示例素材库上走查。从第 2 页点击 **Export CSV**，下载得到 24 条不重复记录，包含两页的素材。添加 `qaedge8123` 后，页面和 CSV 均匹配 1 条且 CSV 包含新标签。移除该标签后，页面显示无匹配，CSV 只保留表头。
+
+## 9. CSV 导出结果
+
+以下表格来自实际下载的 `keepstack-assets (2).csv`。在素材详情中添加测试标签 `qaedge8123` 后，用该标签搜索并筛选，再点击 **Export CSV**。导出文件只有 1 条匹配记录，且该行的 `tags` 包含新标签，用于验证标签修改后查询与导出同步更新。
+
+| uuid | title | description | filename | media_type | tags | created_at |
+| --- | --- | --- | --- | --- | --- | --- |
+| db569607-8ba8-4a7d-8f6a-da9df6cb7c6f | Heritage building facade (alt) |  | heritage_building_facade_2.jpg | image | ["architecture","black","dark","heritage","history","landscape","qaedge8123"] | 2026-12-08T07:47:45.129135+00:00 |
+
+### 第 2 页导出的完整表格
+
+以下内容来自实际下载的 `keepstack-assets (1).csv`。在独立的 24 条示例素材库中，保留默认排序和全部素材范围，翻到第 2 页后点击 **Export CSV**。文件包含两页共 24 条不重复的记录，表格按原导出顺序展示，用于验证 CSV 不受当前页限制。
+
+| uuid | title | description | filename | media_type | tags | created_at |
+| --- | --- | --- | --- | --- | --- | --- |
+| 26fc73ee-e941-454a-930a-ea1130c0f3ad | Library reading room (alt) |  | library_reading_room_2.jpg | image | ["black","culture","dark","interior","landscape","library"] | 2026-12-08T07:47:45.774905+00:00 |
+| cac47f2d-96a5-4601-9795-c5fbe9f98f16 | Library reading room |  | library_reading_room_1.jpg | image | ["black","culture","dark","interior","landscape","library"] | 2026-12-08T07:47:45.727675+00:00 |
+| ef2f514f-5604-44c1-8672-ca2a964ae317 | Road maintenance notice (alt) |  | road_maintenance_notice_2.jpg | image | ["green","notice","portrait","public-works","roads"] | 2026-12-08T07:47:45.679672+00:00 |
+| a6f7e97a-72a7-4bac-8023-beed5be892bb | Road maintenance notice |  | road_maintenance_notice_1.jpg | image | ["black","dark","notice","public-works","roads","square"] | 2026-12-08T07:47:45.628188+00:00 |
+| 76af4af1-3a5e-43ef-a81d-7523423716d0 | Municipal logo mark (alt) |  | municipal_logo_mark_2.jpg | image | ["black","brand","civic","dark","landscape","logo"] | 2026-12-08T07:47:45.573683+00:00 |
+| cc64142a-a6c9-460b-b6e1-7ad8d2c10554 | Municipal logo mark |  | municipal_logo_mark_1.jpg | image | ["brand","brown","civic","dark","logo","portrait"] | 2026-12-08T07:47:45.511015+00:00 |
+| 207eedae-c716-405b-a316-0a132ea7a403 | River watershed diagram (alt) |  | river_watershed_diagram_2.jpg | image | ["brown","dark","diagram","environment","square","water"] | 2026-12-08T07:47:45.447639+00:00 |
+| c7c2a194-b6d2-4d60-983b-9747d73c35ff | River watershed diagram |  | river_watershed_diagram_1.jpg | image | ["black","dark","diagram","environment","square","water"] | 2026-12-08T07:47:45.404830+00:00 |
+| 1064a999-7c50-4db9-8bff-79ae1f734e6d | Census infographic (alt) |  | census_infographic_2.jpg | image | ["black","census","dark","data","infographic","portrait"] | 2026-12-08T07:47:45.336115+00:00 |
+| d5c84142-3b2d-43e3-bae5-6fa8593e8cdd | Census infographic |  | census_infographic_1.jpg | image | ["census","dark","data","green","infographic","landscape"] | 2026-12-08T07:47:45.289014+00:00 |
+| 1f009f52-c9d0-4b18-862b-1a39dcda1007 | Park event banner (alt) |  | park_event_banner_2.jpg | image | ["black","community","dark","event","park","portrait"] | 2026-12-08T07:47:45.241100+00:00 |
+| 67ca999e-4f43-4b60-bd24-0c37e3cffab3 | Park event banner |  | park_event_banner_1.jpg | image | ["black","community","dark","event","park","square"] | 2026-12-08T07:47:45.193285+00:00 |
+| db569607-8ba8-4a7d-8f6a-da9df6cb7c6f | Heritage building facade (alt) |  | heritage_building_facade_2.jpg | image | ["architecture","black","dark","heritage","history","landscape"] | 2026-12-08T07:47:45.129135+00:00 |
+| a4e0b4c8-78c0-4b1b-93ec-c854e25f8605 | Heritage building facade |  | heritage_building_facade_1.jpg | image | ["architecture","green","heritage","history","portrait"] | 2026-12-08T07:47:45.081103+00:00 |
+| 90a6a89e-8720-403d-9b45-5f90bbb69489 | Coastal survey photo (alt) |  | coastal_survey_photo_2.jpg | image | ["black","coast","dark","environment","landscape","survey"] | 2026-12-08T07:47:45.032988+00:00 |
+| 5152b673-5a9c-4f43-8369-edc061324863 | Coastal survey photo |  | coastal_survey_photo_1.jpg | image | ["black","coast","dark","environment","square","survey"] | 2026-12-08T07:47:44.969960+00:00 |
+| dd2577be-cf6c-4d5d-a9d2-7bd6613bd7d4 | Public transit poster (alt) |  | public_transit_poster_2.jpg | image | ["black","civic","dark","portrait","poster","transit"] | 2026-12-08T07:47:44.922384+00:00 |
+| 6a0dde5f-10a2-4d26-8a53-5f162e969af8 | Public transit poster |  | public_transit_poster_1.jpg | image | ["brown","civic","dark","poster","square","transit"] | 2026-12-08T07:47:44.869260+00:00 |
+| efc06742-1a02-408c-8bd5-dbbda58c1781 | Quarterly report cover (alt) |  | quarterly_report_cover_2.jpg | image | ["black","dark","document","finance","landscape","report"] | 2026-12-08T07:47:44.811671+00:00 |
+| dc076413-fb35-4f46-85b8-dd0a9d54f427 | Quarterly report cover |  | quarterly_report_cover_1.jpg | image | ["brown","dark","document","finance","landscape","report"] | 2026-12-08T07:47:44.747981+00:00 |
+| ebd81d34-d87c-4e13-8e29-819bcad52e1e | Mountain trail map (alt) |  | mountain_trail_map_2.jpg | image | ["black","dark","landscape","map","outdoors","terrain"] | 2026-12-08T07:47:44.699907+00:00 |
+| f28099e1-917d-4905-a8f7-82c34a7825c4 | Mountain trail map |  | mountain_trail_map_1.jpg | image | ["black","dark","landscape","map","outdoors","terrain"] | 2026-12-08T07:47:44.652139+00:00 |
+| 92b697c3-f7d0-40c3-b2cc-bea42e73655d | City skyline at dusk (alt) |  | city_skyline_at_dusk_2.jpg | image | ["architecture","black","city","dark","landscape","skyline"] | 2026-12-08T07:47:44.604525+00:00 |
+| 56002e91-b206-4c93-b3ba-4d0bfe43674c | City skyline at dusk |  | city_skyline_at_dusk_1.jpg | image | ["architecture","blue","city","portrait","skyline"] | 2026-12-08T07:47:44.540608+00:00 |
